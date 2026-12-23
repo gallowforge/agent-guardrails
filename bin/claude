@@ -23,7 +23,7 @@
 #     for the same reason; quote two words and it is a prompt again.
 #   - you are root: Claude Code refuses the flag for root
 #
-# For one session with prompts: claude --permission-mode manual
+# For one session with prompts: claude --permission-mode default
 #
 # POSIX sh; checked against Claude Code 2.1.356.
 

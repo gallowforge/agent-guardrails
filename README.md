@@ -121,7 +121,7 @@ Everything runs at once, with your user's full rights: your files, your SSH keys
 
 Install the launcher only on a machine, and use it only in folders, where you accept that risk. If you do not, leave it out; nothing else in this repository needs it.
 
-The launcher leaves the flag out, and Claude Code behaves as if the launcher were not there, when stdin or stdout is not a terminal (scripts, pipes, cron, CI), in print mode, for background, cloud and desktop sessions, for every subcommand (`claude mcp`, `claude update`), when you pass a permission flag yourself, and when you are root. For one session with prompts, run `claude --permission-mode manual`.
+The launcher leaves the flag out, and Claude Code behaves as if the launcher were not there, when stdin or stdout is not a terminal (scripts, pipes, cron, CI), in print mode, for background, cloud and desktop sessions, for every subcommand (`claude mcp`, `claude update`) and for a one-word prompt, which looks like one, when you pass a permission flag yourself, and when you are root. For one session with prompts, run `claude --permission-mode default`.
 
 ## Quickstart
 
@@ -149,14 +149,16 @@ sees settings.json change. To see what the guard makes of a command:
 
 An existing `settings.json` keeps everything it has; one hook entry is added to it. Commit the `.claude` folder and everyone who works on the project gets the same guard. In an interactive session Claude Code runs hooks only after you have accepted its trust dialog for the folder.
 
+Every other way to run it, from the same folder:
+
 | To | Run |
 | --- | --- |
-| install for every project of yours | `python3 install.py --user` |
-| refuse instead of ask | `python3 install.py --mode deny` |
-| install only some parts | `python3 install.py hook` (parts: `hook`, `agents`, `rules`) |
-| add `claude-sessions` to `~/.local/bin` | `python3 install.py sessions` |
-| add the launcher | `python3 install.py launcher`, then put the folder it names on `PATH` |
-| take it all out again | `python3 install.py --uninstall`, with the same options |
+| install for every project of yours | `python3 ../agent-guardrails/install.py --user` |
+| refuse instead of ask | `python3 ../agent-guardrails/install.py --mode deny` |
+| install only some parts | `python3 ../agent-guardrails/install.py hook` (the parts are `hook`, `agents` and `rules`) |
+| add `claude-sessions` to `~/.local/bin` | `python3 ../agent-guardrails/install.py sessions` |
+| add the launcher | `python3 ../agent-guardrails/install.py launcher`, then put the folder it names on `PATH` |
+| take out what an install added | the same command with `--uninstall` |
 
 The installer records every file it writes, with a checksum, in `.claude/agent-guardrails.json`. An uninstall removes exactly those files, takes its one entry back out of `settings.json`, and leaves any file you have edited since. It never edits a shell startup file.
 
