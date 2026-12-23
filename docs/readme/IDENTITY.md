@@ -1,15 +1,40 @@
-# agent-guardrails: the README's look
+# agent-guardrails: how the README looks
 
-**Family.** The README is drawn in Glass, the language of the gallowforge profile: real output as frosted-glass windows floating in a dark, softly lit space, with the one line that matters lifted out of its window toward you. aih, agent-guardrails and bwtidy share the renderer, the type and the composition grammar; each has its own accent light.
+**The idea.** This is a tool with no screen. What it has to show is what it
+prints, so the README is made of real terminal output: one picture at the
+top, and every other session as a `console` block a reader can select and a
+search engine can read.
 
-**The idea.** A warning, never a wall. The hero pipes one risky command into the real hook and lifts its advisory out of the terminal, with `echo $?` printing 0 underneath: the command is flagged and still allowed. It plays as a loop: the command is typed, the reply arrives and the advisory lifts. The loop starts on the finished output and holds it, so a paused image is the whole picture.
+## README images
 
-**Accent.** Amber, the colour of caution rather than stop, because nothing in this kit blocks: `#ffc370` on dark windows, `#9a5c06` on light pages, and a pool of `#b8740f` light behind the glass. It marks only what the hook flagged and the one line each scene is about. There is no red anywhere.
+- There is one image, the hero: the command guard run on three commands,
+  holding two and passing one, with the rule and the reason for each hold.
+- It is a straight capture. `docs/readme/src/shots.py` runs each command for
+  real in a pseudo-terminal, lays the output out as a flat terminal window
+  and has a headless Chrome photograph it at twice the size it is shown. No
+  perspective, no glow, no shadow, no background, and no text that the tool
+  did not print.
+- The window has a one-pixel border in GitHub's border colour (`#30363d`
+  dark, `#d0d7de` light) and corners rounded by 10 CSS pixels. Everything
+  outside it is transparent, so it sits on GitHub's page in either theme.
+- It ships dark and light, switched with `<picture>` and
+  `prefers-color-scheme`. Lossless WebP, 840 CSS pixels wide in the README,
+  where its text is about 14 pixels high.
+- `docs/readme/social.png` (1280x640) is the link preview: the name, the
+  one-sentence promise and one real session on a flat `#0d1117` ground.
+- `make shots` rebuilds all three. It needs Chrome or Chromium and
+  ImageMagick. The whole folder stays under 3 MB.
 
-**Type.** Geist for headings and copy, Geist Mono for every line of output and every file.
+**Type.** One monospace face for everything: JetBrains Mono, falling back to
+the system's own monospace font.
 
-**Themes.** Each image has a dark version (on GitHub's `#0d1117`) and a light one (on `#ffffff`), with phone crops; the edges dissolve into the page. Terminals stay dark in both themes; the agent files, `settings.json` and `bin/claude` are dark pages in the dark version and light pages in the light one.
+**Colour.** GitHub's own palette, because that is the page the picture sits
+on. Text `#e6edf3` on `#0d1117` in the dark version, `#1f2328` on `#ffffff`
+in the light one. The only colours are the two the guard prints to a
+terminal: amber for a hold (`#d29922` dark, `#9a6700` light) and green for a
+pass (`#3fb950` dark, `#1a7f37` light).
 
-**Truth.** `scripts/readme-visuals.py` runs the hook, every CI step, both test suites and `claude-sessions` (on an invented project) for real and writes their output word for word into `docs/readme/src/tex/`. The agent and source files are shown as they are in the repository. Every number in the copy is counted from the hook, the tests or the agents folder.
-
-**Rebuild.** `python3 scripts/readme-visuals.py`. The renderer is `docs/readme/src/glass/`: `scene.js` (three.js compositor), `grammar.js` (light, glass, type and compositions), `layouts.js` (this README's scenes) and `glass.cjs` (textures, scenes and WebP; the hero loop is 96 frames, 8 seconds, encoded with ffmpeg). `ONLY=hero node docs/readme/src/glass/glass.cjs scenes` renders the hero alone.
+**Truth.** `tests/test-readme.py`, part of `make verify`, runs every guard
+session shown in the README again and compares the output character for
+character, and checks every count in "How it is tested" against what the
+suites printed.
