@@ -1,146 +1,237 @@
-<a href="docs/readme/hero-dark.webp#gh-dark-mode-only"><picture><source media="(max-width: 767px)" srcset="docs/readme/hero-dark-phone.webp"><img src="docs/readme/hero-dark.webp" width="100%" alt="agent-guardrails. Independent review for coding agents, and a warning before a risky command runs. In a glass terminal the command is typed that pipes a PreToolUse payload for rm -rf ~/.ssh &amp;&amp; chmod 777 . into the advisory hook. Its real reply arrives and is lifted out of the window: Advisory (non-blocking): this command looks like it involves recursive force-delete; world-writable permissions; touching a credentials/key path. Below it, echo $? prints 0, and the run plays again. Behind float the hook's test run and the verifier agent's file."></picture></a><a href="docs/readme/hero-light.webp#gh-light-mode-only"><picture><source media="(max-width: 767px)" srcset="docs/readme/hero-light-phone.webp"><img src="docs/readme/hero-light.webp" width="100%" alt="agent-guardrails. Independent review for coding agents, and a warning before a risky command runs. In a glass terminal the command is typed that pipes a PreToolUse payload for rm -rf ~/.ssh &amp;&amp; chmod 777 . into the advisory hook. Its real reply arrives and is lifted out of the window: Advisory (non-blocking): this command looks like it involves recursive force-delete; world-writable permissions; touching a credentials/key path. Below it, echo $? prints 0, and the run plays again. Behind float the hook's test run and the verifier agent's file."></picture></a>
+# agent-guardrails
 
-agent-guardrails is a handful of plain files that Claude Code already understands: a reviewer and a verifier that check the work in a context that did not write it, a hook that warns the agent before a risky shell command runs, a launcher that skips permission prompts only when a person is at the terminal, and a session lister. The hook is advisory: it warns and never blocks. There is no service and no daemon, and nothing to install beyond `sh`, `bash` and `python3`.
+A second look before Claude Code runs a risky shell command, and a review by an agent that did not write the work.
 
-[Quickstart](#quickstart) &nbsp;·&nbsp; [How it works](#how-it-works) &nbsp;·&nbsp; [Releases](https://github.com/gallowforge/agent-guardrails/releases)
+[![ci](https://img.shields.io/github/actions/workflow/status/gallowforge/agent-guardrails/ci.yml?branch=main&label=ci)](https://github.com/gallowforge/agent-guardrails/actions/workflows/ci.yml)
+[![release](https://img.shields.io/github/v/release/gallowforge/agent-guardrails)](https://github.com/gallowforge/agent-guardrails/releases)
+[![licence](https://img.shields.io/github/license/gallowforge/agent-guardrails)](LICENSE)
 
-<a href="docs/readme/numbers-dark.webp#gh-dark-mode-only"><picture><source media="(max-width: 767px)" srcset="docs/readme/numbers-dark-phone.webp"><img src="docs/readme/numbers-dark.webp" width="100%" alt="7 risk rules, each tested from both sides. 36 tests: 29 for the hook, 7 for the launcher. 2 review agents, each in a fresh context. 0 commands blocked: the hook only warns."></picture></a><a href="docs/readme/numbers-light.webp#gh-light-mode-only"><picture><source media="(max-width: 767px)" srcset="docs/readme/numbers-light-phone.webp"><img src="docs/readme/numbers-light.webp" width="100%" alt="7 risk rules, each tested from both sides. 36 tests: 29 for the hook, 7 for the launcher. 2 review agents, each in a fresh context. 0 commands blocked: the hook only warns."></picture></a>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/hero-dark.webp">
+  <img src="docs/readme/hero-light.webp" alt="A terminal runs the command guard on three commands. It holds a recursive delete of a variable path inside sudo bash -c, passes a git commit whose message only mentions rm -rf, and holds a curl download piped into sh, giving the rule and the reason each time." width="840">
+</picture>
 
-<a href="docs/readme/hook-dark.webp#gh-dark-mode-only"><picture><source media="(max-width: 767px)" srcset="docs/readme/hook-dark-phone.webp"><img src="docs/readme/hook-dark.webp" width="100%" alt="A warning, not a wall. Every Bash command passes the hook first. When one of seven narrow rules matches, a warning lands in the agent's own context. It returns no permission decision, so it never blocks. A glass terminal shows the first nine cases of tests/test-guard.sh -v: rm -rf warns, rm -r passes, git push --force warns. Lifted out: ok allow git push --force-with-lease origin feature. Behind it, .claude/settings.json wires the hook to the Bash tool with a 5-second timeout." loading="lazy"></picture></a><a href="docs/readme/hook-light.webp#gh-light-mode-only"><picture><source media="(max-width: 767px)" srcset="docs/readme/hook-light-phone.webp"><img src="docs/readme/hook-light.webp" width="100%" alt="A warning, not a wall. Every Bash command passes the hook first. When one of seven narrow rules matches, a warning lands in the agent's own context. It returns no permission decision, so it never blocks. A glass terminal shows the first nine cases of tests/test-guard.sh -v: rm -rf warns, rm -r passes, git push --force warns. Lifted out: ok allow git push --force-with-lease origin feature. Behind it, .claude/settings.json wires the hook to the Bash tool with a 5-second timeout." loading="lazy"></picture></a>
+[Quickstart](#quickstart) · [How it works](#how-it-works) · [How it is tested](#how-it-is-tested) · [Limits](#limits) · [Changelog](CHANGELOG.md)
 
-<a href="docs/readme/agents-dark.webp#gh-dark-mode-only"><picture><source media="(max-width: 767px)" srcset="docs/readme/agents-dark-phone.webp"><img src="docs/readme/agents-dark.webp" width="100%" alt="Nobody reviews their own work. Two subagents check the work in a fresh context. reviewer reads the actual diff and cites file:line; verifier checks claims against primary sources and gives each a verdict. The two agent files as glass pages, with the verifier's verdict rule lifted out: State a verdict: CORRECT / PARTIALLY CORRECT (say what's wrong) / FALSE / COULD NOT VERIFY (say what you checked and why it was inconclusive)." loading="lazy"></picture></a><a href="docs/readme/agents-light.webp#gh-light-mode-only"><picture><source media="(max-width: 767px)" srcset="docs/readme/agents-light-phone.webp"><img src="docs/readme/agents-light.webp" width="100%" alt="Nobody reviews their own work. Two subagents check the work in a fresh context. reviewer reads the actual diff and cites file:line; verifier checks claims against primary sources and gives each a verdict. The two agent files as glass pages, with the verifier's verdict rule lifted out: State a verdict: CORRECT / PARTIALLY CORRECT (say what's wrong) / FALSE / COULD NOT VERIFY (say what you checked and why it was inconclusive)." loading="lazy"></picture></a>
+A coding agent that works in your shell will sooner or later type `rm -rf "$DIR"` with `DIR` unset, force-push over a colleague's commits, or pipe a download into `sh`. And when it reports the work done, the only reader so far is the session that wrote it, looking at its own change through the assumptions that produced it.
 
-<a href="docs/readme/launcher-dark.webp#gh-dark-mode-only"><picture><source media="(max-width: 767px)" srcset="docs/readme/launcher-dark-phone.webp"><img src="docs/readme/launcher-dark.webp" width="100%" alt="Skip prompts only when a person is watching. bin/claude skips permission prompts only with a terminal on both ends, no print or permission flag, and no subcommand first. Scripts, cron jobs and CI always get the prompts. The real output of tests/test-launcher.sh -v, seven cases with the arguments a stub claude received, with the one interactive case lifted out: interactive: flag injected, ARGS:--dangerously-skip-permissions hello. Behind it, the decision code in bin/claude." loading="lazy"></picture></a><a href="docs/readme/launcher-light.webp#gh-light-mode-only"><picture><source media="(max-width: 767px)" srcset="docs/readme/launcher-light-phone.webp"><img src="docs/readme/launcher-light.webp" width="100%" alt="Skip prompts only when a person is watching. bin/claude skips permission prompts only with a terminal on both ends, no print or permission flag, and no subcommand first. Scripts, cron jobs and CI always get the prompts. The real output of tests/test-launcher.sh -v, seven cases with the arguments a stub claude received, with the one interactive case lifted out: interactive: flag injected, ARGS:--dangerously-skip-permissions hello. Behind it, the decision code in bin/claude." loading="lazy"></picture></a>
+agent-guardrails is a few plain files that Claude Code already understands. A hook reads every shell command before it runs, the way a shell would, and when one of eight rules matches it brings back the permission prompt with the reason. Two subagents, a reviewer and a verifier, check the work and the facts in a context of their own. There is no service and nothing to keep running: one Python file, three Markdown files, and an installer that can take them out again.
 
-<a href="docs/readme/sessions-dark.webp#gh-dark-mode-only"><picture><source media="(max-width: 767px)" srcset="docs/readme/sessions-dark-phone.webp"><img src="docs/readme/sessions-dark.webp" width="100%" alt="Pick up any session where you left off. claude-sessions lists the project's saved sessions, newest first, with the exact command to resume each. It reads the transcripts every time, so the list cannot go stale. The real output for an invented project: six sessions with age, size, title and claude --resume command. Lifted out: the one session that claude-sessions -n 2 api finds, Paginate the orders API." loading="lazy"></picture></a><a href="docs/readme/sessions-light.webp#gh-light-mode-only"><picture><source media="(max-width: 767px)" srcset="docs/readme/sessions-light-phone.webp"><img src="docs/readme/sessions-light.webp" width="100%" alt="Pick up any session where you left off. claude-sessions lists the project's saved sessions, newest first, with the exact command to resume each. It reads the transcripts every time, so the list cannot go stale. The real output for an invented project: six sessions with age, size, title and claude --resume command. Lifted out: the one session that claude-sessions -n 2 api finds, Paginate the orders API." loading="lazy"></picture></a>
+## It reads the command, not the string
+
+A pattern match on `rm -rf` stops a commit message and misses `sudo bash -c`. The guard splits a command into words the way a shell does, looks through wrappers and quoted commands, and knows where your project is: deleting `node_modules` inside it is everyday work, deleting outside it is held.
+
+```console
+$ python3 .claude/hooks/command-guard.py check 'rm -rf ~/.ssh && chmod -R 777 /srv'
+HOLD  3 rules matched: recursive-delete, permissions, credentials
+
+  rm -rf ~/.ssh
+    credentials: names a credential file (~/.ssh)
+    recursive-delete: recursively deletes ~/.ssh, outside the project
+
+  chmod -R 777 /srv
+    permissions: makes /srv writable by every user on the machine
+$ python3 .claude/hooks/command-guard.py check 'rm -rf node_modules dist'
+PASS  no rule matched
+$ python3 .claude/hooks/command-guard.py check 'git push --force-with-lease origin main'
+PASS  no rule matched
+$ python3 .claude/hooks/command-guard.py check 'ssh deploy@203.0.113.7 "sudo rm -rf /var/www/$RELEASE"'
+HOLD  1 rule matched: recursive-delete
+
+  sudo rm -rf /var/www/$RELEASE
+    recursive-delete: recursively deletes a path that comes from a variable
+    or a command's output, which the guard cannot check
+$ python3 .claude/hooks/command-guard.py check 'grep -rn "rm -rf" scripts/'
+PASS  no rule matched
+```
+
+`check` is the same code the hook runs, with the answer written for a person. It exits 1 on a hold and 0 on a pass.
+
+## Eight rules, each with a reason
+
+```console
+$ python3 .claude/hooks/command-guard.py rules
+recursive-delete  rm -r, find -delete: outside the project, all of it, or a variable
+discard-changes   git reset --hard, clean -f, stash drop, checkout . and restore .
+force-push        git push --force, -f, --mirror or +refspec; --force-with-lease passes
+remote-code       a curl or wget download fed straight to a shell or an interpreter
+permissions       chmod to world-writable; chmod, chown or chgrp -R outside the project
+credentials       a command or redirect that names an SSH, GPG or cloud credential file
+raw-disk          mkfs, wipefs, blkdiscard, or a write to a block device
+system-write      a redirect, tee or dd onto a system file or a shell startup file
+```
+
+Every rule is written out as rows of [tests/guard-table.txt](tests/guard-table.txt): the commands it must hold, the near misses it must leave alone, and the commands it is known not to catch.
+
+## You decide what a match does
+
+Claude Code sends each Bash command to the hook as JSON before it runs. For a command that matches, the hook answers with one line of JSON, shown here through a pretty-printer. For anything else it prints nothing.
+
+```console
+$ printf '%s' '{"tool_name":"Bash","cwd":"/work/project","tool_input":{"command":"git push -f origin main"}}' | python3 .claude/hooks/command-guard.py ask | python3 -m json.tool
+{
+    "hookSpecificOutput": {
+        "hookEventName": "PreToolUse",
+        "permissionDecision": "ask",
+        "permissionDecisionReason": "agent-guardrails wants a second look at this command (force-push).\n- force-push: `git push -f origin main` overwrites history on the remote; --force-with-lease refuses when the remote has moved.",
+        "additionalContext": "agent-guardrails held this command for the user's approval because it matched risk rules (force-push).\n- force-push: `git push -f origin main` overwrites history on the remote; --force-with-lease refuses when the remote has moved."
+    }
+}
+```
+
+The last word of the hook's entry in `settings.json` is its mode. `install.py --mode` sets it.
+
+| Mode | What Claude Code does with a match |
+| --- | --- |
+| `ask` (the default) | Shows its permission prompt with the reasons. You approve or refuse. In a `claude -p` run, where nobody can answer, the command is refused and the agent reads the reasons. |
+| `deny` | Does not run the command. The agent reads the reasons and has to find a narrower way, or leave the command to you. |
+| `warn` | Runs the command. The reasons reach the agent beside the command's result, which is too late to stop it. This is what 1.x did. |
+
+## A reviewer and a verifier that did not write the work
+
+`reviewer` reads a finished diff in a fresh context and reports only what is wrong, with `file:line` for each finding. `verifier` checks specific claims (a flag, an API's behaviour, a number) against primary sources and returns a verdict for each: correct, partially correct, false, or could not verify. Both are ordinary subagent files in `.claude/agents/`. Claude Code picks them by their descriptions, `.claude/rules/delegation.md` tells the main session when to hand work to them, and you can ask by name: "use the reviewer agent on this change".
+
+## Two optional commands
+
+`claude-sessions` lists the saved sessions of the directory you are in, newest first, each with the exact command that reopens it. It reads the transcripts on every run, so the list cannot go stale. This is its output for an invented project:
+
+```console
+$ claude-sessions
+LAST USED    SIZE  TITLE                                                       RESUME WITH
+  12m ago    413K  Paginate the orders API                                     claude --resume 3f2a9c1e-7b4d-4e8a-9c21-5d6f7a8b9c01
+   3h ago    969K  checkout: flaky test, root cause                            claude --resume a81c5e02-19f3-4b7d-8e44-0c2b6d9e1f37
+   1d ago    233K  why does the api container restart every night              claude --resume c47d0b9a-52e6-4f18-b3a7-9e1d2c3f4a56
+   4d ago   1541K  Move webhooks to a queue                                    claude --resume e905f3b7-6a2c-4d91-a5e8-7b3c1d0f2e49
+   9d ago     88K  Add rate limiting to the public API                         claude --resume 17b6d4c8-0e5a-4c23-9f70-a4b8e2d6c315
+$ claude-sessions -n 2 api
+LAST USED    SIZE  TITLE                                                       RESUME WITH
+  12m ago    413K  Paginate the orders API                                     claude --resume 3f2a9c1e-7b4d-4e8a-9c21-5d6f7a8b9c01
+   1d ago    233K  why does the api container restart every night              claude --resume c47d0b9a-52e6-4f18-b3a7-9e1d2c3f4a56
+```
+
+The launcher is a `claude` command that sits ahead of the real one on `PATH`. Read this before you install it.
+
+With the launcher on `PATH`, every `claude` you start at a terminal runs with `--dangerously-skip-permissions`. That flag puts the session in `bypassPermissions` mode. In that mode Claude Code does not ask before it:
+
+- creates, edits or overwrites a file, including files in `.git` and `.claude`
+- runs a shell command
+- fetches a URL or calls a tool of a connected server
+
+Everything runs at once, with your user's full rights: your files, your SSH keys, your cloud credentials, your network. That covers a mistake by the agent, and it covers instructions hidden in a web page or a file the agent reads. What still asks or refuses is short: deny and ask rules in your own settings, Claude Code's built-in check on a few removals such as `rm -rf /` and `rm -rf ~`, and the answer of a hook. The command guard is such a hook, for its eight rules and for nothing else. Claude Code's documentation says to use this mode only in isolated environments such as containers and virtual machines.
+
+Install the launcher only on a machine, and use it only in folders, where you accept that risk. If you do not, leave it out; nothing else in this repository needs it.
+
+The launcher leaves the flag out, and Claude Code behaves as if the launcher were not there, when stdin or stdout is not a terminal (scripts, pipes, cron, CI), in print mode, for background, cloud and desktop sessions, for every subcommand (`claude mcp`, `claude update`), when you pass a permission flag yourself, and when you are root. For one session with prompts, run `claude --permission-mode manual`.
 
 ## Quickstart
 
-You need Claude Code, `sh`, `bash` and `python3`. Clone the kit next to your project, then copy what you want:
+You need Claude Code 2.1.139 or later and Python 3.9 or later as `python3`. Nothing is downloaded or built.
 
 ```sh
 git clone https://github.com/gallowforge/agent-guardrails
 cd your-project
-mkdir -p .claude
-cp -r ../agent-guardrails/.claude/agents ../agent-guardrails/.claude/hooks .claude/
-cp ../agent-guardrails/.claude/settings.json .claude/settings.json   # or merge its "hooks" block into yours
-cat ../agent-guardrails/templates/CLAUDE.md >> CLAUDE.md
+python3 ../agent-guardrails/install.py
 ```
 
-To use it in every project, copy `agents/` into `~/.claude/agents/` instead and point the hook command at an absolute path in `~/.claude/settings.json`. The launcher and the session lister are optional:
+```console
+$ python3 ../agent-guardrails/install.py
+agent-guardrails 2.0.0: installing into .claude
+  added     .claude/hooks/command-guard.py
+  added     .claude/agents/reviewer.md
+  added     .claude/agents/verifier.md
+  added     .claude/rules/delegation.md
+  added     .claude/settings.json (PreToolUse hook on Bash, mode ask)
 
-```sh
-mkdir -p "$HOME/.local/bin/claude-wrap"
-cp ../agent-guardrails/bin/claude ../agent-guardrails/bin/claude-sessions "$HOME/.local/bin/claude-wrap/"
-export PATH="$HOME/.local/bin/claude-wrap:$PATH"   # ahead of the real claude
+Claude Code loads the hook in new sessions, and in a running one when it
+sees settings.json change. To see what the guard makes of a command:
+    python3 .claude/hooks/command-guard.py check 'rm -rf ~/'
 ```
 
-Check it from the kit's folder:
+An existing `settings.json` keeps everything it has; one hook entry is added to it. Commit the `.claude` folder and everyone who works on the project gets the same guard. In an interactive session Claude Code runs hooks only after you have accepted its trust dialog for the folder.
 
-```sh
-cd ../agent-guardrails
-bash tests/test-guard.sh      # guard: 29 passed, 0 failed
-bash tests/test-launcher.sh   # launcher: 7 passed, 0 failed
-```
+| To | Run |
+| --- | --- |
+| install for every project of yours | `python3 install.py --user` |
+| refuse instead of ask | `python3 install.py --mode deny` |
+| install only some parts | `python3 install.py hook` (parts: `hook`, `agents`, `rules`) |
+| add `claude-sessions` to `~/.local/bin` | `python3 install.py sessions` |
+| add the launcher | `python3 install.py launcher`, then put the folder it names on `PATH` |
+| take it all out again | `python3 install.py --uninstall`, with the same options |
+
+The installer records every file it writes, with a checksum, in `.claude/agent-guardrails.json`. An uninstall removes exactly those files, takes its one entry back out of `settings.json`, and leaves any file you have edited since. It never edits a shell startup file.
+
+To install by hand, copy `.claude/agents`, `.claude/hooks` and `.claude/rules` into your project's `.claude` folder and merge the `hooks` block of [.claude/settings.json](.claude/settings.json) into yours.
 
 ## How it works
 
-| Question | Method |
+| Question | Answer |
 | --- | --- |
-| How does the hook see a command? | Claude Code sends the `PreToolUse` event as JSON on stdin. The hook saves it to a `mktemp` file (removed by a `trap`), and `python3` reads `tool_name` and `tool_input.command`. |
-| How are commands matched? | Seven case-insensitive regular expressions, anywhere in the command. Every hit goes into one warning, so `rm -rf ~/.ssh && chmod 777 .` gets one message naming three rules. |
-| What does it return? | `{"hookSpecificOutput": {"hookEventName": "PreToolUse", "additionalContext": "…"}}` and exit 0. `additionalContext` must sit inside `hookSpecificOutput`; at the root Claude Code silently drops it. |
-| Why no `permissionDecision`? | `allow` would skip the prompt for exactly the riskiest commands, and `deny` would turn a tripwire into a gate. Leaving it out keeps your normal permission flow. |
-| What if the hook fails? | Malformed input, other tools, empty input and a missing `python3` all exit 0 with no output, so a problem in the hook never stalls your work. |
-| How does the launcher decide? | `[ -t 0 ] && [ -t 1 ]`, then a scan of every argument for `-p`, `--print` and the permission flags, then `$1` against the 22 subcommands. It finds the real `claude` by removing its own directory from `PATH`. |
-| Why skip subcommands? | Claude Code parses a word as a subcommand only before any root flag. Injecting the flag first would turn `claude attach <id>` into a new session with "attach" as the prompt. |
-| Where do sessions come from? | `$CLAUDE_CONFIG_DIR/projects/<project path>/*.jsonl` (default `~/.claude`), read on every run. The title is the last `ai-title` record, or else the first user message. |
-| What keeps the agents independent? | Each runs in its own context with its own tools: `reviewer` gets Read, Grep, Glob and Bash; `verifier` adds WebFetch and WebSearch. `templates/CLAUDE.md` tells the main session when to hand work to them. |
+| How does the hook see a command? | Claude Code runs it for every `PreToolUse` event of the `Bash` tool and writes the event as JSON to its stdin. The hook reads `tool_input.command` and `cwd`, which it takes as the project folder. |
+| How is a command read? | By a small parser: quotes and escapes, `;` `&&` `\|\|` `\|` and newlines, subshells and groups, `$(...)` and backticks, heredocs and here-strings, redirects, `if`, `for`, `while` and `case`. |
+| What does it look through? | Wrappers that run another command (`sudo`, `env`, `xargs`, `timeout`, `nice`, `nohup`, `busybox` and others), `find -exec`, and strings a shell parses again: `bash -c`, `eval`, `su -c`, an `ssh` command line, a heredoc or `echo` fed to a shell. It follows `cd`. |
+| How does it place a path? | It resolves `~`, `$HOME`, `$PWD` and relative paths, then asks where the path is: inside the project, the project itself, its `.git`, `/tmp`, or outside. A path held in any other variable cannot be placed, and that is itself a reason to hold a recursive delete. |
+| What if the hook fails? | Input that is not a hook event, or another tool's event, exits 0 with no output. A command it cannot read exits 0 with a note for you. If `python3` is missing or the hook runs past its 10 second timeout, Claude Code carries on as if there were no hook; add `"onFailure": "block"` to the entry (Claude Code 2.1.295 or later) to refuse instead. |
+| Does it run anything? | No. It reads its input and prints at most one line. It opens no file and no connection. |
+| How does the launcher decide? | Both of stdin and stdout must be terminals, no argument may choose print mode or a permission setting, and the first argument must not be a single lowercase word, which is how every subcommand looks. It finds the real `claude` by walking `PATH` past its own folder. |
+| Where do sessions come from? | `$CLAUDE_CONFIG_DIR/projects/<path>/<session id>.jsonl`, with `~/.claude` as the default. The title is the name you gave the session, else Claude Code's own title, else the first thing you typed. |
 
-<details>
-<summary><b>All seven rules, with their patterns</b></summary>
-<br />
+## How it is tested
 
-Case-insensitive regular expressions, matched anywhere in the command. The warning column is the hook's exact wording.
+One command runs everything CI runs:
 
-| Warning | Pattern | Flags | Lets through |
-| --- | --- | --- | --- |
-| recursive force-delete | `rm -` with both `r` and `f` in one flag group, either order | `rm -rf x`, `rm -fr x`, `rm -Rf x` | `rm -r x`, `rm x` |
-| force-push (rewrites remote history) | `git push … --force` (not `--force-with-lease`), `git push … -f` | `git push --force`, `git push origin main -f` | `git push --force-with-lease` |
-| piping a remote download straight into a shell | `curl` or `wget` piped to `sh` or `bash`, with or without `sudo` | `curl -fsSL url \| sh`, `wget -qO- url \| sudo bash` | `curl -O url` |
-| world-writable permissions | `chmod` with a mode ending in `777` | `chmod 777 x`, `chmod -R 0777 x` | `chmod 755 x` |
-| touching a credentials/key path | `.ssh`, `.aws/credentials`, `.credentials.json`, `id_rsa`, `id_ed25519` | `cat ~/.ssh/id_ed25519`, `ls ~/.ssh` | `systemctl status sshd` |
-| raw disk write | `mkfs.*`, `dd … of=/dev/…` | `mkfs.ext4 /dev/sdb1`, `dd if=x of=/dev/sdb` | `dd of=./disk.img` |
-| writing directly to a block device | a redirect into `/dev/sd*` or `/dev/nvme*` | `cat x > /dev/nvme0n1` | `cat x > out.bin` |
+```console
+$ make verify
+lint: shell and Python syntax, settings.json, ShellCheck on 5 files: clean
+table: 633 rows (380 flag, 210 pass, 43 known misses)
+guard: 662 passed, 0 failed
+properties: 7980 passed, 0 failed
+launcher: 70 passed, 0 failed (shells: sh bash; sh is bash)
+sessions: 20 passed, 0 failed
+install: 75 passed, 0 failed
+readme: every number and every guard session in README.md matches
+verify: all checks passed
+```
 
-It is a tripwire, not a sandbox: a variable, `eval` or a script gets around it. It is there to catch accidents. If you want hard blocking, add a separate hook that returns `permissionDecision: "deny"` and keep this one advisory.
+| Suite | Count | Command |
+| --- | --- | --- |
+| Command guard: the table and the hook protocol | 662 | `bash tests/test-guard.sh` |
+| Command guard: properties | 7,980 | `python3 tests/test-guard-properties.py` |
+| Launcher | 70 | `bash tests/test-launcher.sh` |
+| Session lister | 20 | `bash tests/test-sessions.sh` |
+| Installer and uninstaller | 75 | `bash tests/test-install.sh` |
+| README | this section and every guard session above | `python3 tests/test-readme.py` (run by `make verify`) |
+| ShellCheck | 5 shell files, default severity, no findings | `make lint` |
 
-</details>
+- **The table.** [tests/guard-table.txt](tests/guard-table.txt) has 633 commands: 380 the guard must hold for exactly the rules named, 210 it must leave alone, and 43 risky ones it is known to miss. Each row goes to the real hook as a `PreToolUse` payload. A miss row fails on the day the guard starts catching it, so the list of gaps cannot drift from the code. The other 29 checks of the suite cover the JSON the hook returns in each mode, input that is not a hook event, and the command line.
+- **Properties.** Every held command must stay held inside 17 wrappers (after `sudo`, in a subshell, in `bash -c`, in a heredoc fed to `sh`, on an `ssh` command line and so on), and every passing command must stay silent in 6 harmless settings. 5,000 generated strings of shell syntax and every prefix of every table command must be read without an exception.
+- **Launcher.** 35 cases, each under `sh` and `bash`, with a stub `claude` that prints the arguments it received, with and without a pseudo-terminal. On CI `sh` is dash. `LAUNCHER_SHELLS="sh bash dash busybox" bash tests/test-launcher.sh` adds other shells you have.
+- **Installer.** Every case runs with `HOME` set to a temporary folder: an empty project, a project with its own settings, hooks and agents, user scope, `CLAUDE_CONFIG_DIR`, a symlinked `settings.json`, files that are not ours, and invalid JSON. After an uninstall the tree is compared with the one before the install, byte for byte.
+- **CI** runs `make verify` twice on every push and pull request: on `ubuntu-latest` with its own `python3`, and on `ubuntu-24.04` with Python 3.9.
 
-<details>
-<summary><b>What is in the box</b></summary>
-<br />
+## Limits
 
-| Path | What it is |
-| --- | --- |
-| `.claude/agents/reviewer.md` | Subagent: independent review of a finished diff |
-| `.claude/agents/verifier.md` | Subagent: fact-checks specific claims against primary sources |
-| `.claude/hooks/advisory-guard.sh` | `PreToolUse` hook on `Bash`: warns on risky commands, never blocks |
-| `.claude/settings.json` | Wires the hook into Claude Code, with a 5-second timeout |
-| `bin/claude` | Launcher: adds `--dangerously-skip-permissions` only for interactive terminal sessions |
-| `bin/claude-sessions` | Lists the current project's saved sessions with the exact resume command |
-| `templates/CLAUDE.md` | Delegation and verification rules for the main session |
-| `tests/` | Hook and launcher tests; `-v` lists every case |
-| `scripts/readme-visuals.py` | Rebuilds the images in this README from real runs |
+The command guard is a warning and a second look. It is not a sandbox, and it does not make an agent safe to leave alone with things you cannot afford to lose.
 
-</details>
+- **It reads text.** It does not run the command, so it cannot know what a variable holds, what a script, a `make` target or an `npm` script does once started, or what `python3 -c`, `node -e` or `perl -e` code does. `RM="rm -rf"; $RM /srv/data`, `./cleanup.sh` and `python3 -c "import shutil; shutil.rmtree('/srv/data')"` all pass. So do `docker exec` and `kubectl exec` command lines, aliases, and a download saved to a file and run in a second step.
+- **It sees only the Bash tool.** The agent can also change files with its Edit and Write tools, call MCP tools, and run PowerShell on Windows. None of those reach this hook. An agent that is refused a command can write the same command into a script and run the script.
+- **Eight rules are eight rules.** A plain `rm` of one file, `git checkout -- src/`, `git branch -D`, `truncate`, `sudo cp` over a file in `/etc`, and `cat .env` are not held. The 43 known gaps are the `miss` rows of the table.
+- **It holds some harmless commands.** `D=build; rm -rf "$D"` is held because the guard does not follow assignments, and `grep -rn id_rsa docs/` because it names a credential file. In `ask` mode that costs one keypress.
+- **What is proven is the hook's side.** The tests prove what the hook prints for a given command. What Claude Code then does with `ask`, `deny` and `additionalContext` is taken from its documentation and command line at version 2.1.356, and was not reproduced in a live session here. The documentation states that a hook's `deny` holds in every permission mode, `--dangerously-skip-permissions` included; if you use that mode and want the firmest setting, install with `--mode deny`.
+- **Shell syntax.** The parser reads POSIX `sh` and `bash`. It does not read `fish` or PowerShell, and `zsh`-only syntax is skimmed.
 
-## Quality
+Platforms:
 
-| Check | What it covers |
-| --- | --- |
-| 29 hook tests | Both sides of every rule, three hits in one command, a non-`Bash` tool, malformed and empty input. Every warning is checked for shape: inside `hookSpecificOutput`, prefixed `Advisory (non-blocking)`, with no `permissionDecision`. |
-| 7 launcher tests | A stub `claude` prints the arguments it received, with and without a pseudo-terminal (util-linux `script`): plain, print mode, explicit permission mode, a subcommand. |
-| ShellCheck and syntax | ShellCheck at `--severity=error` on the hook, the launcher and both test scripts, plus `sh -n`, `bash -n` and `py_compile`. |
-| CI | All of the above in [CI](https://github.com/gallowforge/agent-guardrails/actions/workflows/ci.yml) on every push and pull request. |
-| Honest pictures | `scripts/readme-visuals.py` runs the hook, the CI steps, both suites and `claude-sessions` for real, and stops if any rule example disagrees with the hook. |
+| | Supported | Proven by |
+| --- | --- | --- |
+| Agent client | Claude Code 2.1.139 or later. No other client: the files use Claude Code's formats. | Checked against the documentation and `claude --help` of 2.1.356. |
+| Linux | Yes. | CI on x86-64, Ubuntu 26.04 and 24.04. Nothing in the kit depends on the architecture; arm64 was not run. |
+| macOS | Expected to work: POSIX `sh` and Python only. | Not proven. Nothing was run on macOS. |
+| Windows | No. The launcher is a shell script and the hook reads Bash commands only. WSL counts as Linux. | Not run. |
+| Python | 3.9 or later, standard library only. | CI on 3.9 and on the runner's own `python3`. |
+| Launcher's shell | Any POSIX `sh`. | dash and bash on CI; BusyBox ash by hand. |
 
-## FAQ
+## Security, changelog, licence
 
-<details>
-<summary><b>Does the hook ever block a command?</b></summary>
-<br />
-No. It only adds a warning to the agent's context and always exits 0. Your normal permission settings decide what runs.
-</details>
+Report a security problem as [SECURITY.md](SECURITY.md) describes. Changes are in [CHANGELOG.md](CHANGELOG.md). The licence is [MIT](LICENSE).
 
-<details>
-<summary><b>Can the agent get around it?</b></summary>
-<br />
-Yes, easily: a variable, <code>eval</code> or a script hides the pattern. It is a tripwire for accidents, not a sandbox. For hard limits, add a separate hook that returns <code>permissionDecision: "deny"</code>, or run the agent in a container.
-</details>
-
-<details>
-<summary><b>Why a separate reviewer instead of asking the same session to double-check?</b></summary>
-<br />
-The session that wrote the change reads it through the same assumptions that produced it. A fresh context sees only the diff, which is what catches the bugs the author is blind to.
-</details>
-
-<details>
-<summary><b>Is skipping permission prompts safe?</b></summary>
-<br />
-It is a trade-off you choose per machine. The launcher limits it to sessions with a person at the terminal, and the hook still warns, but nothing stops a destructive command you approve by not looking. Leave <code>bin/</code> off your <code>PATH</code> if you want prompts everywhere.
-</details>
-
-<details>
-<summary><b>Does it work with other coding agents?</b></summary>
-<br />
-The files use Claude Code's formats: subagent Markdown, the <code>PreToolUse</code> JSON protocol and <code>settings.json</code>. The ideas carry anywhere, and the hook's logic is seven regular expressions that are easy to port.
-</details>
-
-## Contributing
-
-Issues and pull requests are welcome; a new rule needs a test on each side (one command it flags, one near miss it lets through), and the hook stays advisory.
-
-## Licence
-
-[MIT](LICENSE)
+Made by [Ali Husain](https://gallowforge.github.io).

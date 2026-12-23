@@ -2,5 +2,5 @@ __pycache__/
 *.pyc
 .DS_Store
 
-# README image build output (textures and frames)
+# Work files of `make shots`
 docs/readme/.build/

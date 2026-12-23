@@ -4,25 +4,41 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
-  check:
-    runs-on: ubuntu-latest
+  verify:
+    name: verify (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: ubuntu-latest, its own python3
+            os: ubuntu-latest
+            python: ""
+          - name: ubuntu-24.04, python 3.9
+            os: ubuntu-24.04
+            python: "3.9"
     steps:
       - uses: actions/checkout@v7
 
-      - name: Shell syntax
+      - name: Python ${{ matrix.python }}
+        if: matrix.python != ''
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: ShellCheck, if the image does not have it
+        run: command -v shellcheck || { sudo apt-get update && sudo apt-get install -y shellcheck; }
+
+      - name: What runs the checks
         run: |
-          sh -n .claude/hooks/advisory-guard.sh
-          bash -n bin/claude tests/*.sh
+          python3 --version
+          shellcheck --version | sed -n 2p
+          bash --version | sed -n 1p
+          ls -l /bin/sh
 
-      - name: ShellCheck
-        run: shellcheck --severity=error .claude/hooks/advisory-guard.sh bin/claude tests/*.sh
-
-      - name: Python syntax
-        run: python3 -m py_compile bin/claude-sessions
-
-      - name: Guard tests
-        run: bash tests/test-guard.sh
-
-      - name: Launcher tests
-        run: bash tests/test-launcher.sh
+      - name: make verify
+        run: make verify
