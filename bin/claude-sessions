@@ -1,113 +1,144 @@
 #!/usr/bin/env python3
-"""List saved Claude Code sessions for this project, newest first.
+"""List the saved Claude Code sessions of this directory, newest first.
 
-Reads the transcripts on disk rather than a stored list, so it can't go
-stale. Each row gives the exact `claude --resume <id>` you need.
+    claude-sessions            every session, newest first
+    claude-sessions -n 10      the 10 most recent
+    claude-sessions keyring    those whose title contains "keyring"
 
-The project is the current directory. Claude Code stores its transcripts in
-$CLAUDE_CONFIG_DIR/projects/<path with every non-alphanumeric char as "-">,
-defaulting to ~/.claude. Set CLAUDE_SESSIONS_DIR to point at a transcript
-directory directly.
+Each row ends with the exact `claude --resume <id>` that reopens it. The
+list is read from the transcripts on disk every time, so it cannot go stale.
 
-    claude-sessions            # all sessions, newest first
-    claude-sessions -n 10      # just the 10 most recent
-    claude-sessions keyring    # only ones whose title matches "keyring"
+Claude Code keeps a directory's transcripts in
+$CLAUDE_CONFIG_DIR/projects/<the path with every non-alphanumeric character
+turned into "-">, and CLAUDE_CONFIG_DIR defaults to ~/.claude. Set
+CLAUDE_SESSIONS_DIR to read some other transcript directory.
+
+Python 3.9 or later, standard library only.
 """
 import json
 import os
 import re
+import shutil
 import sys
 import time
 
+USAGE = "usage: claude-sessions [-n COUNT] [FILTER]"
+SESSION_FILE = re.compile(r"^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\.jsonl$")
+RESUME_WIDTH = len("claude --resume ") + 36
 
-def project_dir():
+
+def transcript_dir():
     explicit = os.environ.get("CLAUDE_SESSIONS_DIR")
     if explicit:
         return explicit
     config = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude")
-    slug = re.sub(r"[^A-Za-z0-9]", "-", os.getcwd())
-    return os.path.join(config, "projects", slug)
+    return os.path.join(config, "projects", re.sub(r"[^A-Za-z0-9]", "-", os.getcwd()))
+
+
+def first_text(message):
+    """The words a person typed in a user record, or None."""
+    content = (message or {}).get("content")
+    if isinstance(content, list):
+        content = next((part.get("text") for part in content
+                        if isinstance(part, dict) and part.get("type") == "text"), None)
+    if not isinstance(content, str) or not content.strip():
+        return None
+    if content.lstrip().startswith("<"):
+        return None  # a slash command or a note Claude Code wrote, not a prompt
+    return content
 
 
 def title_of(path):
-    """Last ai-title wins; fall back to the first user message."""
-    title = None
-    fallback = None
+    """The name you gave the session, else Claude Code's own title for it,
+    else the first thing you typed."""
+    custom = generated = typed = None
     try:
-        with open(path, errors="replace") as fh:
-            for line in fh:
-                if '"ai-title"' not in line and '"user"' not in line:
+        with open(path, encoding="utf-8", errors="replace") as handle:
+            for line in handle:
+                if '"custom-title"' not in line and '"ai-title"' not in line \
+                        and (typed is not None or '"user"' not in line):
                     continue
                 try:
-                    rec = json.loads(line)
+                    record = json.loads(line)
                 except ValueError:
                     continue
-                if rec.get("type") == "ai-title" and rec.get("aiTitle"):
-                    title = rec["aiTitle"]
-                elif fallback is None and rec.get("type") == "user":
-                    msg = rec.get("message") or {}
-                    content = msg.get("content")
-                    if isinstance(content, str):
-                        fallback = content
-                    elif isinstance(content, list):
-                        for part in content:
-                            if isinstance(part, dict) and part.get("type") == "text":
-                                fallback = part.get("text")
-                                break
+                if not isinstance(record, dict):
+                    continue
+                kind = record.get("type")
+                if kind == "custom-title" and record.get("customTitle"):
+                    custom = record["customTitle"]
+                elif kind == "ai-title" and record.get("aiTitle"):
+                    generated = record["aiTitle"]
+                elif kind == "user" and typed is None and not record.get("isMeta"):
+                    typed = first_text(record.get("message"))
     except OSError:
-        return None
-    text = title or fallback or "(no title)"
-    return " ".join(text.split())[:58]
+        return "(unreadable)"
+    return " ".join(str(custom or generated or typed or "(no title)").split())
 
 
-def main():
-    args = [a for a in sys.argv[1:]]
+def age(seconds):
+    if seconds < 3600:
+        return "%dm ago" % (max(seconds, 0) // 60)
+    if seconds < 86400:
+        return "%dh ago" % (seconds // 3600)
+    return "%dd ago" % (seconds // 86400)
+
+
+def main(argv):
+    args = list(argv)
+    if "-h" in args or "--help" in args:
+        print(__doc__.strip())
+        return 0
     limit = None
     if "-n" in args:
-        i = args.index("-n")
+        at = args.index("-n")
         try:
-            limit = int(args[i + 1])
+            limit = int(args[at + 1])
         except (IndexError, ValueError):
-            sys.exit("usage: claude-sessions [-n COUNT] [FILTER]")
-        del args[i:i + 2]
+            limit = 0
+        if limit < 1:
+            sys.stderr.write(USAGE + "\n")
+            return 2
+        del args[at:at + 2]
+    if len(args) > 1:
+        sys.stderr.write(USAGE + "\n")
+        return 2
     needle = args[0].lower() if args else None
 
-    PROJECT_DIR = project_dir()
-    if not os.path.isdir(PROJECT_DIR):
-        sys.exit(f"no project dir at {PROJECT_DIR}")
+    directory = transcript_dir()
+    if not os.path.isdir(directory):
+        sys.stderr.write("claude-sessions: no saved sessions for this directory\n"
+                         "  looked in %s\n" % directory)
+        return 1
 
     rows = []
-    for name in os.listdir(PROJECT_DIR):
-        if not name.endswith(".jsonl"):
-            continue
-        path = os.path.join(PROJECT_DIR, name)
-        sid = name[:-6]
-        rows.append((os.path.getmtime(path), sid, title_of(path),
-                     os.path.getsize(path)))
-    rows.sort(reverse=True)
-
+    for name in os.listdir(directory):
+        path = os.path.join(directory, name)
+        if SESSION_FILE.match(name) and os.path.isfile(path):
+            rows.append((os.path.getmtime(path), name[:-6], title_of(path),
+                         os.path.getsize(path)))
+    rows.sort(key=lambda row: (-row[0], row[1]))
     if needle:
-        rows = [r for r in rows if needle in (r[2] or "").lower()]
+        rows = [row for row in rows if needle in row[2].lower()]
     if limit:
         rows = rows[:limit]
-
     if not rows:
         print("no matching sessions")
-        return
+        return 0
 
+    # On a terminal the title column takes what the window leaves; in a pipe
+    # it is a fixed 58 so the output is stable.
+    width = 58
+    if sys.stdout.isatty():
+        columns = shutil.get_terminal_size().columns
+        width = max(16, min(58, columns - (9 + 2 + 6 + 2 + 2 + RESUME_WIDTH)))
     now = time.time()
-    print(f"{'LAST USED':>9}  {'SIZE':>6}  {'TITLE':<58}  RESUME WITH")
-    for mtime, sid, title, size in rows:
-        age = now - mtime
-        if age < 3600:
-            when = f"{int(age // 60)}m ago"
-        elif age < 86400:
-            when = f"{int(age // 3600)}h ago"
-        else:
-            when = f"{int(age // 86400)}d ago"
-        print(f"{when:>9}  {size / 1024:5.0f}K  {title:<58}  "
-              f"claude --resume {sid}")
+    print("%9s  %6s  %-*s  RESUME WITH" % ("LAST USED", "SIZE", width, "TITLE"))
+    for modified, session, title, size in rows:
+        print("%9s  %5dK  %-*s  claude --resume %s"
+              % (age(int(now - modified)), round(size / 1024), width, title[:width], session))
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main(sys.argv[1:]))
