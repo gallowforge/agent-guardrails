@@ -1,0 +1,14 @@
+# Cosmic Ray's settings for `make mutation` (docs/mutation-testing.md).
+# tests/mutation.py reads this file and hands the mutants to its own workers,
+# each in a copy of the hook and the tests.
+
+[cosmic-ray]
+module-path = ".claude/hooks/command-guard.py"
+excluded-modules = []
+test-command = "python3 tests/mutation.py check"
+# The longest one mutant may take, all suites together. Each suite has its
+# own, much shorter limit, set by tests/mutation.py from the unchanged guard.
+timeout = 600.0
+
+[cosmic-ray.distributor]
+name = "local"

@@ -1,0 +1,73 @@
+name: mutation
+
+# Mutation testing of the command guard (docs/mutation-testing.md). It runs
+# once a week and on request, never on a push, so it cannot slow ci down.
+# The changes are shared among six machines, and the last job puts the
+# outcomes together and holds the score to the floor in the Makefile.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 5 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutation
+  cancel-in-progress: false
+
+jobs:
+  part:
+    name: part ${{ matrix.part }} of 6
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+
+      - name: make mutation, one part
+        run: make mutation MUTATION_FLAGS="--part ${{ matrix.part }}/6"
+
+      - name: Hand the outcomes on
+        uses: actions/upload-artifact@v7
+        with:
+          name: part-${{ matrix.part }}
+          path: .mutation/part-*.json
+          include-hidden-files: true
+          if-no-files-found: error
+
+  report:
+    name: score
+    needs: part
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: part-*
+          path: parts
+
+      - name: Put the parts together and check the score
+        run: make mutation MUTATION_FLAGS="--merge parts"
+
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: mutation-report
+          path: .mutation/report.txt
+          include-hidden-files: true
+          if-no-files-found: warn

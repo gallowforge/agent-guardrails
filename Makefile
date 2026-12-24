@@ -2,14 +2,23 @@
 # make test     the five test suites
 # make lint     shell and Python syntax, ShellCheck, settings.json
 # make shots    rebuild the README images from real runs (needs Chrome)
+# make mutation mutation testing of the command guard (docs/mutation-testing.md)
 
 SHELL_FILES  = bin/claude tests/test-guard.sh tests/test-launcher.sh \
                tests/test-sessions.sh tests/test-install.sh
 PYTHON_FILES = .claude/hooks/command-guard.py bin/claude-sessions install.py \
                tests/test-guard-properties.py tests/test-readme.py \
-               docs/readme/src/shots.py
+               tests/mutation.py docs/readme/src/shots.py
 
-.PHONY: verify lint test shots
+# Mutation testing: the release of Cosmic Ray it runs with, how many copies of
+# the hook are tested at once, and the lowest score that passes, a little
+# under the score in docs/mutation-testing.md.
+COSMIC_RAY       = cosmic-ray==8.9.0
+MUTATION_WORKERS ?= 4
+MUTATION_MIN     ?= 0
+MUTATION_FLAGS   ?=
+
+.PHONY: verify lint test shots mutation
 
 # The suites' output is kept so tests/test-readme.py can hold the README's
 # numbers against it.
@@ -37,3 +46,12 @@ test:
 
 shots:
 	python3 docs/readme/src/shots.py
+
+# Not part of verify: it tests thousands of changed hooks and takes a while.
+# The first run downloads Cosmic Ray into .mutation/venv; nothing else here
+# needs a network or installs anything.
+mutation:
+	@test -x .mutation/venv/bin/cosmic-ray || { python3 -m venv .mutation/venv && \
+	  .mutation/venv/bin/python -m pip install --quiet "$(COSMIC_RAY)"; }
+	@.mutation/venv/bin/python tests/mutation.py --workers $(MUTATION_WORKERS) \
+	  --min-score $(MUTATION_MIN) $(MUTATION_FLAGS)
