@@ -59,6 +59,7 @@ shots:
 # needs a network or installs anything. A changed step can delete files, so
 # Cosmic Ray only ever runs through scripts/mutation-sandbox.sh.
 mutation:
+	@scripts/mutation-sandbox.sh true  # refuses here, before anything is installed
 	@test -x .mutation/venv/bin/cosmic-ray || { "$$(python3 -c 'import os, sys; print(os.path.realpath(sys.executable))')" -m venv .mutation/venv && \
 	  .mutation/venv/bin/python -m pip install --quiet "$(COSMIC_RAY)"; }
 	@scripts/mutation-sandbox.sh --read .mutation/venv \
