@@ -236,4 +236,4 @@ Platforms:
 
 Report a security problem as [SECURITY.md](SECURITY.md) describes. Changes are in [CHANGELOG.md](CHANGELOG.md). The licence is [MIT](LICENSE).
 
-Made by [Ali Husain](https://gallowforge.github.io).
+Made by [Ali Husain](https://gallowforge.dev).
