@@ -35,6 +35,13 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   or a heredoc, and that a string a shell parses again is followed eight
   levels down and no further. `bash tests/test-guard.sh
   protocol` runs everything but the table.
+- **Mutation testing of the command guard.** `make mutation` changes the
+  hook one small step at a time and counts the changes the suites catch.
+  [docs/mutation-testing.md](docs/mutation-testing.md) has the result and
+  the reason for every change that is left, and a weekly workflow fails if
+  the score falls. The fixes above came out of it.
+- **[CONTRIBUTING.md](CONTRIBUTING.md)**: what is welcome, how to set up,
+  where a change starts and what it needs before it is merged.
 
 ## [2.0.0] - 2026-12-24
 

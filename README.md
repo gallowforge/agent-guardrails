@@ -208,6 +208,7 @@ verify: all checks passed
 - **Properties.** Every held command must stay held inside 17 wrappers (after `sudo`, in a subshell, in `bash -c`, in a heredoc fed to `sh`, on an `ssh` command line and so on), and every passing command must stay silent in 6 harmless settings. 5,000 generated strings of shell syntax and every prefix of every table command must be read without an exception.
 - **Launcher.** 35 cases, each under `sh` and `bash`, with a stub `claude` that prints the arguments it received, with and without a pseudo-terminal. On CI `sh` is dash. `LAUNCHER_SHELLS="sh bash dash busybox" bash tests/test-launcher.sh` adds other shells you have.
 - **Installer.** Every case runs with `HOME` set to a temporary folder: an empty project, a project with its own settings, hooks and agents, user scope, `CLAUDE_CONFIG_DIR`, a symlinked `settings.json`, files that are not ours, and invalid JSON. After an uninstall the tree is compared with the one before the install, byte for byte.
+- **Mutation testing.** `make mutation` changes the hook one small step at a time and counts the changes the suites catch: 3,483 of 3,800. [docs/mutation-testing.md](docs/mutation-testing.md) gives the reason for each of the others. It runs once a week, apart from `make verify`.
 - **CI** runs `make verify` twice on every push and pull request: on `ubuntu-latest` with its own `python3`, and on `ubuntu-24.04` with Python 3.9.
 
 ## Limits
@@ -234,6 +235,6 @@ Platforms:
 
 ## Security, changelog, licence
 
-Report a security problem as [SECURITY.md](SECURITY.md) describes. Changes are in [CHANGELOG.md](CHANGELOG.md). The licence is [MIT](LICENSE).
+Report a security problem as [SECURITY.md](SECURITY.md) describes. To change something, start with [CONTRIBUTING.md](CONTRIBUTING.md). Changes are in [CHANGELOG.md](CHANGELOG.md). The licence is [MIT](LICENSE).
 
 Made by [Ali Husain](https://gallowforge.dev).

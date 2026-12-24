@@ -15,7 +15,7 @@ PYTHON_FILES = .claude/hooks/command-guard.py bin/claude-sessions install.py \
 # under the score in docs/mutation-testing.md.
 COSMIC_RAY       = cosmic-ray==8.9.0
 MUTATION_WORKERS ?= 4
-MUTATION_MIN     ?= 0
+MUTATION_MIN     ?= 90
 MUTATION_FLAGS   ?=
 
 .PHONY: verify lint test shots mutation
