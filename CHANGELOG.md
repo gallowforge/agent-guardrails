@@ -4,6 +4,38 @@ All notable changes to this project are written here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions
 follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **`(( ... ))` is read the way bash reads it.** A command substitution
+  inside an arithmetic command, `(( n = $(rm -rf /srv/data; echo 1) ))`, is
+  now inspected. After `if`, `while`, `then` or `{`, a shift such as
+  `(( flags & 1 << 4 ))` was read as the start of a heredoc, and that hid
+  every line after it from the guard. `((cd /srv && rm -rf data); (echo
+  done))`, which bash runs as two subshells, was skipped as arithmetic, with
+  or without a `$` in front.
+- **A pipeline that goes on to the next line is one pipeline.** With the
+  `|` at the end of a line, `curl ... |` and `sh` below it were read as two
+  commands, so the download was not seen to reach the shell.
+- **A heredoc with no command in front of it is read.** `<<EOF` on a line of
+  its own still expands the `$(...)` in its body, and the guard now looks
+  there.
+- **`env -` is seen through**, as `env -i` already was:
+  `env - rm -rf /srv/data` is held.
+- **`bash +x` reads its standard input**, as `bash -x` does, so
+  `curl ... | bash +x` is held.
+
+### Added
+
+- **More of the guard is pinned down.** The command table grows from 633 to
+  770 rows, and `tests/test-guard.sh` now also checks what `check`
+  prints for a person, the colours it uses on a terminal, the wording of
+  every reason the guard gives, commands that stop in the middle of a quote
+  or a heredoc, and that a string a shell parses again is followed eight
+  levels down and no further. `bash tests/test-guard.sh
+  protocol` runs everything but the table.
+
 ## [2.0.0] - 2026-12-24
 
 The hook is a new program with a new name and a new default, so an existing

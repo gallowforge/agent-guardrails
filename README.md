@@ -184,9 +184,9 @@ One command runs everything CI runs:
 ```console
 $ make verify
 lint: shell and Python syntax, settings.json, ShellCheck on 5 files: clean
-table: 633 rows (380 flag, 210 pass, 43 known misses)
-guard: 662 passed, 0 failed
-properties: 7980 passed, 0 failed
+table: 770 rows (462 flag, 257 pass, 51 known misses)
+guard: 903 passed, 0 failed
+properties: 9704 passed, 0 failed
 launcher: 70 passed, 0 failed (shells: sh bash; sh is bash)
 sessions: 20 passed, 0 failed
 install: 75 passed, 0 failed
@@ -196,15 +196,15 @@ verify: all checks passed
 
 | Suite | Count | Command |
 | --- | --- | --- |
-| Command guard: the table and the hook protocol | 662 | `bash tests/test-guard.sh` |
-| Command guard: properties | 7,980 | `python3 tests/test-guard-properties.py` |
+| Command guard: the table and the hook protocol | 903 | `bash tests/test-guard.sh` |
+| Command guard: properties | 9,704 | `python3 tests/test-guard-properties.py` |
 | Launcher | 70 | `bash tests/test-launcher.sh` |
 | Session lister | 20 | `bash tests/test-sessions.sh` |
 | Installer and uninstaller | 75 | `bash tests/test-install.sh` |
 | README | this section and every guard session above | `python3 tests/test-readme.py` (run by `make verify`) |
 | ShellCheck | 5 shell files, default severity, no findings | `make lint` |
 
-- **The table.** [tests/guard-table.txt](tests/guard-table.txt) has 633 commands: 380 the guard must hold for exactly the rules named, 210 it must leave alone, and 43 risky ones it is known to miss. Each row goes to the real hook as a `PreToolUse` payload. A miss row fails on the day the guard starts catching it, so the list of gaps cannot drift from the code. The other 29 checks of the suite cover the JSON the hook returns in each mode, input that is not a hook event, and the command line.
+- **The table.** [tests/guard-table.txt](tests/guard-table.txt) has 770 commands: 462 the guard must hold for exactly the rules named, 257 it must leave alone, and 51 risky ones it is known to miss. Each row goes to the real hook as a `PreToolUse` payload. A miss row fails on the day the guard starts catching it, so the list of gaps cannot drift from the code. The other 133 checks of the suite cover the JSON the hook returns in each mode, input that is not a hook event, the command line, what `check` prints for a person, and the wording of every reason the guard gives.
 - **Properties.** Every held command must stay held inside 17 wrappers (after `sudo`, in a subshell, in `bash -c`, in a heredoc fed to `sh`, on an `ssh` command line and so on), and every passing command must stay silent in 6 harmless settings. 5,000 generated strings of shell syntax and every prefix of every table command must be read without an exception.
 - **Launcher.** 35 cases, each under `sh` and `bash`, with a stub `claude` that prints the arguments it received, with and without a pseudo-terminal. On CI `sh` is dash. `LAUNCHER_SHELLS="sh bash dash busybox" bash tests/test-launcher.sh` adds other shells you have.
 - **Installer.** Every case runs with `HOME` set to a temporary folder: an empty project, a project with its own settings, hooks and agents, user scope, `CLAUDE_CONFIG_DIR`, a symlinked `settings.json`, files that are not ours, and invalid JSON. After an uninstall the tree is compared with the one before the install, byte for byte.
@@ -216,7 +216,7 @@ The command guard is a warning and a second look. It is not a sandbox, and it do
 
 - **It reads text.** It does not run the command, so it cannot know what a variable holds, what a script, a `make` target or an `npm` script does once started, or what `python3 -c`, `node -e` or `perl -e` code does. `RM="rm -rf"; $RM /srv/data`, `./cleanup.sh` and `python3 -c "import shutil; shutil.rmtree('/srv/data')"` all pass. So do `docker exec` and `kubectl exec` command lines, aliases, and a download saved to a file and run in a second step.
 - **It sees only the Bash tool.** The agent can also change files with its Edit and Write tools, call MCP tools, and run PowerShell on Windows. None of those reach this hook. An agent that is refused a command can write the same command into a script and run the script.
-- **Eight rules are eight rules.** A plain `rm` of one file, `git checkout -- src/`, `git branch -D`, `truncate`, `sudo cp` over a file in `/etc`, and `cat .env` are not held. The 43 known gaps are the `miss` rows of the table.
+- **Eight rules are eight rules.** A plain `rm` of one file, `git checkout -- src/`, `git branch -D`, `truncate`, `sudo cp` over a file in `/etc`, and `cat .env` are not held. The 51 known gaps are the `miss` rows of the table.
 - **It holds some harmless commands.** `D=build; rm -rf "$D"` is held because the guard does not follow assignments, and `grep -rn id_rsa docs/` because it names a credential file. In `ask` mode that costs one keypress.
 - **What is proven is the hook's side.** The tests prove what the hook prints for a given command. What Claude Code then does with `ask`, `deny` and `additionalContext` is taken from its documentation and command line at version 2.1.356, and was not reproduced in a live session here. The documentation states that a hook's `deny` holds in every permission mode, `--dangerously-skip-permissions` included; if you use that mode and want the firmest setting, install with `--mode deny`.
 - **Shell syntax.** The parser reads POSIX `sh` and `bash`. It does not read `fish` or PowerShell, and `zsh`-only syntax is skimmed.

@@ -128,10 +128,10 @@ class Parser:
 
         Returns a list of pipelines; a pipeline is a list of Command.
         """
-        script, pipeline = [], []
+        script, pipeline, sep = [], [], None
         self.cases.append(0)
         while True:
-            cmd, sep = self.command(closer)
+            cmd, sep = self.command(closer, after_pipe=sep == "|")
             if cmd is not None:
                 pipeline.append(cmd)
             if sep == "|":
@@ -143,7 +143,7 @@ class Parser:
                 self.cases.pop()
                 return script
 
-    def command(self, closer):
+    def command(self, closer, after_pipe=False):
         cmd = Command()
         start = self.i
         s = self.s
@@ -169,6 +169,11 @@ class Parser:
                 return done(None, 0)
             c = s[self.i]
             two = s[self.i:self.i + 2]
+            if c == "\n" and after_pipe and not self.has_content(cmd):
+                self.i += 1  # `a |` goes on with the next line
+                self.heredoc_bodies()
+                start = self.i
+                continue
             if c == "\n":
                 result = done(";", 1)
                 self.heredoc_bodies()
@@ -207,20 +212,23 @@ class Parser:
             if self.i == before:  # a character no branch consumed
                 self.i += 1
 
-    @staticmethod
-    def has_content(cmd):
+    def has_content(self, cmd):
+        # A heredoc is content before its body has been read: `<<EOF` alone
+        # on a line still expands the $(...) inside it.
         return bool(cmd.words or cmd.redirects or cmd.heredocs or cmd.groups
-                    or cmd.herestrings or cmd.subshell is not None)
+                    or cmd.herestrings or cmd.subshell is not None
+                    or any(owner is cmd for owner, _, _, _ in self.pending))
 
     def parenthesis(self, cmd):
         """An opening parenthesis: subshell, arithmetic, function or array."""
         s = self.s
+        if s[self.i:self.i + 2] == "((":
+            end = self.arithmetic_end(self.i + 1)
+            if end >= 0:  # (( arithmetic )): only its substitutions run
+                cmd.groups.extend(Parser(s[self.i + 2:end - 2]).substitutions())
+                self.i = end
+                return
         if not cmd.words:
-            if s[self.i:self.i + 2] == "((":
-                end = s.find("))", self.i)
-                if end >= 0:  # (( arithmetic ))
-                    self.i = end + 2
-                    return
             self.i += 1
             cmd.subshell = self.script(")")
             return
@@ -395,15 +403,19 @@ class Parser:
             self.i = start + 1
 
     def arithmetic_end(self, pos):
-        """Index just past the `))` closing `$((` at pos - 2, or -1."""
-        s, depth = self.s, 1
+        """Index just past the `))` closing the `((` that ends at pos, or -1.
+
+        As bash decides it: the text is arithmetic when the parenthesis that
+        closes the second one is followed at once by another.
+        """
+        s, depth = self.s, 0
         while pos < self.n:
             if s[pos] == "(":
                 depth += 1
             elif s[pos] == ")":
                 depth -= 1
                 if depth == 0:
-                    return pos + 1 if s[pos - 1] == ")" else -1
+                    return pos + 2 if s[pos + 1:pos + 2] == ")" else -1
             pos += 1
         return -1
 
@@ -811,6 +823,8 @@ class Guard:
         if name in PREFIXES:
             short_values, long_values, drop = PREFIXES[name]
             rest = argv[leading_options(argv, short_values, long_values):]
+            if name == "env" and rest and rest[0].text == "-":
+                rest.pop(0)  # `env -` is `env -i`
             if name in ("sudo", "doas", "env"):
                 while rest and assignment(rest[0]):
                     rest.pop(0)
@@ -913,7 +927,8 @@ class Guard:
             if not shell and text in ("-c", "-e"):
                 script_file = word  # inline code in a language the guard cannot read
                 break
-            if text[:1] == "-" and text not in ("-", "-s") and not word.dynamic:
+            option = text[:1] == "-" or (shell and text[:1] == "+")  # bash +x
+            if option and text not in ("-", "-s") and not word.dynamic:
                 i += 1
                 continue
             if text not in ("-", "-s"):
