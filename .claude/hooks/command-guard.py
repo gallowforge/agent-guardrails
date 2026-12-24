@@ -27,7 +27,7 @@ import re
 import sys
 import textwrap
 
-VERSION = "2.0.0"
+VERSION = "2.0.1"
 RULES = (
     ("recursive-delete",
      "rm -r, find -delete: outside the project, all of it, or a variable"),
@@ -561,6 +561,9 @@ class Scope:
             if word.dynamic:
                 return ("a path that comes from a variable or a command's "
                         "output, which the guard cannot check")
+            if re.match(r"~([+-]\d*|\d+)(/|$)", word.text):
+                return ("%s, a path the shell takes from the directories it "
+                        "remembers, which the guard cannot check" % word.text)
             if word.text.startswith("~"):
                 return "%s, another user's home directory" % word.text
             return ("a path in a directory the guard cannot work out, "

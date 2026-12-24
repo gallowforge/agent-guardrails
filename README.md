@@ -135,7 +135,7 @@ python3 ../agent-guardrails/install.py
 
 ```console
 $ python3 ../agent-guardrails/install.py
-agent-guardrails 2.0.0: installing into .claude
+agent-guardrails 2.0.1: installing into .claude
   added     .claude/hooks/command-guard.py
   added     .claude/agents/reviewer.md
   added     .claude/agents/verifier.md
@@ -185,7 +185,7 @@ One command runs everything CI runs:
 $ make verify
 lint: shell and Python syntax, settings.json, ShellCheck on 5 files: clean
 table: 770 rows (462 flag, 257 pass, 51 known misses)
-guard: 903 passed, 0 failed
+guard: 907 passed, 0 failed
 properties: 9704 passed, 0 failed
 launcher: 70 passed, 0 failed (shells: sh bash; sh is bash)
 sessions: 20 passed, 0 failed
@@ -196,7 +196,7 @@ verify: all checks passed
 
 | Suite | Count | Command |
 | --- | --- | --- |
-| Command guard: the table and the hook protocol | 903 | `bash tests/test-guard.sh` |
+| Command guard: the table and the hook protocol | 907 | `bash tests/test-guard.sh` |
 | Command guard: properties | 9,704 | `python3 tests/test-guard-properties.py` |
 | Launcher | 70 | `bash tests/test-launcher.sh` |
 | Session lister | 20 | `bash tests/test-sessions.sh` |
@@ -204,7 +204,7 @@ verify: all checks passed
 | README | this section and every guard session above | `python3 tests/test-readme.py` (run by `make verify`) |
 | ShellCheck | 5 shell files, default severity, no findings | `make lint` |
 
-- **The table.** [tests/guard-table.txt](tests/guard-table.txt) has 770 commands: 462 the guard must hold for exactly the rules named, 257 it must leave alone, and 51 risky ones it is known to miss. Each row goes to the real hook as a `PreToolUse` payload. A miss row fails on the day the guard starts catching it, so the list of gaps cannot drift from the code. The other 133 checks of the suite cover the JSON the hook returns in each mode, input that is not a hook event, the command line, what `check` prints for a person, and the wording of every reason the guard gives.
+- **The table.** [tests/guard-table.txt](tests/guard-table.txt) has 770 commands: 462 the guard must hold for exactly the rules named, 257 it must leave alone, and 51 risky ones it is known to miss. Each row goes to the real hook as a `PreToolUse` payload. A miss row fails on the day the guard starts catching it, so the list of gaps cannot drift from the code. The other 137 checks of the suite cover the JSON the hook returns in each mode, input that is not a hook event, the command line, what `check` prints for a person, and the wording of every reason the guard gives.
 - **Properties.** Every held command must stay held inside 17 wrappers (after `sudo`, in a subshell, in `bash -c`, in a heredoc fed to `sh`, on an `ssh` command line and so on), and every passing command must stay silent in 6 harmless settings. 5,000 generated strings of shell syntax and every prefix of every table command must be read without an exception.
 - **Launcher.** 35 cases, each under `sh` and `bash`, with a stub `claude` that prints the arguments it received, with and without a pseudo-terminal. On CI `sh` is dash. `LAUNCHER_SHELLS="sh bash dash busybox" bash tests/test-launcher.sh` adds other shells you have.
 - **Installer.** Every case runs with `HOME` set to a temporary folder: an empty project, a project with its own settings, hooks and agents, user scope, `CLAUDE_CONFIG_DIR`, a symlinked `settings.json`, files that are not ours, and invalid JSON. After an uninstall the tree is compared with the one before the install, byte for byte.

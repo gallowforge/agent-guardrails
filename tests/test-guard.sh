@@ -486,6 +486,14 @@ says 'rm -rf $HOME.old' \
   "- recursive-delete: \`rm -rf \$HOME.old\` recursively deletes $variable."
 says 'rm -rf ~other/x' \
   "- recursive-delete: \`rm -rf ~other/x\` recursively deletes ~other/x, another user's home directory."
+says 'rm -rf ~+/build' \
+  "- recursive-delete: \`rm -rf ~+/build\` recursively deletes ~+/build, a path the shell takes from the directories it remembers, which the guard cannot check."
+says 'rm -rf ~-' \
+  "- recursive-delete: \`rm -rf ~-\` recursively deletes ~-, a path the shell takes from the directories it remembers, which the guard cannot check."
+says 'rm -rf ~2/x' \
+  "- recursive-delete: \`rm -rf ~2/x\` recursively deletes ~2/x, a path the shell takes from the directories it remembers, which the guard cannot check."
+says 'rm -rf ~-other/x' \
+  "- recursive-delete: \`rm -rf ~-other/x\` recursively deletes ~-other/x, another user's home directory."
 says 'cd "$DIR" && rm -rf build' \
   "- recursive-delete: \`rm -rf build\` recursively deletes $unresolved."
 says 'cd - && rm -rf build' \

@@ -6,6 +6,8 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-24
+
 ### Fixed
 
 - **`(( ... ))` is read the way bash reads it.** A command substitution
@@ -25,6 +27,9 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `env - rm -rf /srv/data` is held.
 - **`bash +x` reads its standard input**, as `bash -x` does, so
   `curl ... | bash +x` is held.
+- **The reason for `~+`, `~-` and `~2` is right.** `rm -rf ~+/build` was held
+  with the words "another user's home directory". Those are directories the
+  shell remembers, and the reason now says so.
 
 ### Added
 
@@ -124,6 +129,7 @@ replaces the 1.x entry in `settings.json` and tells you the old file can go.
   terminal sessions, and `bin/claude-sessions`.
 - `templates/CLAUDE.md`, delegation and verification rules.
 
+[2.0.1]: https://github.com/gallowforge/agent-guardrails/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/gallowforge/agent-guardrails/compare/v1.0.1...v2.0.0
 [1.0.1]: https://github.com/gallowforge/agent-guardrails/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/gallowforge/agent-guardrails/releases/tag/v1.0.0
