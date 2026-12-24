@@ -6,9 +6,20 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [2.0.2] - 2026-12-24
+
 ### Security
 
-- **`make mutation` runs only in a sandbox.** It runs the code with one step changed at a time, and nothing kept a changed step from deleting or overwriting files outside the tests. No such change is known in this project; in another one, Verbatim, a run deleted everything its user had in `/tmp`. The run now sees a read-only file system, a private `/tmp` and home folder and no network, and can change only a copy of the clone. It needs Linux with bubblewrap. Without a sandbox, on macOS included, it refuses to start and says why.
+- **`make mutation` runs only in a sandbox.** This concerns only people who
+  run `make mutation` in a clone; using the guard, the launcher and the
+  installer was never affected. That command runs the tests against the code
+  with one step changed at a time, and in 2.0.1 nothing kept a changed step
+  from deleting or overwriting files outside the tests. No such change is
+  known in this project; in another one, Verbatim, a run deleted everything
+  its user had in `/tmp`. The run now sees a read-only file system, a private
+  `/tmp` and home folder and no network, and can change only a copy of the
+  clone. It needs Linux with bubblewrap. Without a sandbox, on macOS included,
+  it refuses to start and says why.
 
 ## [2.0.1] - 2026-12-24
 
@@ -133,6 +144,7 @@ replaces the 1.x entry in `settings.json` and tells you the old file can go.
   terminal sessions, and `bin/claude-sessions`.
 - `templates/CLAUDE.md`, delegation and verification rules.
 
+[2.0.2]: https://github.com/gallowforge/agent-guardrails/compare/v2.0.1...v2.0.2
 [2.0.1]: https://github.com/gallowforge/agent-guardrails/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/gallowforge/agent-guardrails/compare/v1.0.1...v2.0.0
 [1.0.1]: https://github.com/gallowforge/agent-guardrails/compare/v1.0.0...v1.0.1

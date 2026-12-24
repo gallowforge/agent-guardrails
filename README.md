@@ -135,7 +135,7 @@ python3 ../agent-guardrails/install.py
 
 ```console
 $ python3 ../agent-guardrails/install.py
-agent-guardrails 2.0.1: installing into .claude
+agent-guardrails 2.0.2: installing into .claude
   added     .claude/hooks/command-guard.py
   added     .claude/agents/reviewer.md
   added     .claude/agents/verifier.md

@@ -27,7 +27,7 @@ import re
 import sys
 import textwrap
 
-VERSION = "2.0.1"
+VERSION = "2.0.2"
 RULES = (
     ("recursive-delete",
      "rm -r, find -delete: outside the project, all of it, or a variable"),
