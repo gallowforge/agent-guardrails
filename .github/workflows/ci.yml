@@ -40,5 +40,10 @@ jobs:
           bash --version | sed -n 1p
           ls -l /bin/sh
 
+      - name: bubblewrap, for the sandbox that mutation runs need
+        run: |
+          command -v bwrap || { sudo apt-get update && sudo apt-get install -y bubblewrap; }
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
       - name: make verify
         run: make verify

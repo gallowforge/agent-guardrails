@@ -30,7 +30,7 @@ Not taken:
 
 Claude Code itself is not needed: the suites give the hook its input directly, and the launcher is tested against a stub.
 
-Two targets need more, and neither is part of `make verify`: `make shots` needs Chrome or Chromium and ImageMagick, and `make mutation` downloads one Python package into the clone the first time it runs.
+Two targets need more, and neither is part of `make verify`: `make shots` needs Chrome or Chromium and ImageMagick, and `make mutation` needs Linux with bubblewrap and downloads one Python package into the clone the first time it runs.
 
 ## Your first change
 
@@ -104,7 +104,9 @@ A new row changes the counts the README quotes. `make verify` names each one tha
 make mutation
 ```
 
-changes the hook one small step at a time, in copies under `.mutation/`, and counts the changes the suites catch. It is not part of `make verify`. [docs/mutation-testing.md](docs/mutation-testing.md) has the score and the reason for every change that is not caught. `make mutation MUTATION_WORKERS=2` uses two processes instead of four, and `make mutation MUTATION_FLAGS=--resume` carries on a run that was stopped. Run it after a change to the hook's logic: a new survivor in `.mutation/report.txt` is a line of the hook no row and no check depends on.
+changes the hook one small step at a time, in copies under `.mutation/`, and counts the changes the suites catch. It is not part of `make verify`. [docs/mutation-testing.md](docs/mutation-testing.md) has the score and the reason for every change that is not caught. `make mutation MUTATION_WORKERS=2` uses two processes instead of four, and `make mutation MUTATION_FLAGS=--resume` carries on a run that was stopped. Run it after a change to the hook's logic: a new survivor in `.mutation/tree/.mutation/report.txt` is a line of the hook no row and no check depends on.
+
+**A changed step can delete files.** The run executes code that nobody has read, with your rights. So it happens in a sandbox, [scripts/mutation-sandbox.sh](scripts/mutation-sandbox.sh): the file system is read-only, `/tmp` and every home folder are private and empty, there is no network, and the one folder it can change is a copy of the clone in `.mutation/tree/`. That needs Linux with bubblewrap installed. Where there is no sandbox, macOS included, `make mutation` refuses to start; run the `mutation` workflow in your fork instead. Do not run Cosmic Ray without the sandbox.
 
 ## What CI runs
 

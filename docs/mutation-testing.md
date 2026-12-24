@@ -10,9 +10,11 @@ This page says what is changed, how to run it, what the score is, and why each m
 make mutation
 ```
 
-The tool is [Cosmic Ray](https://github.com/sixty-north/cosmic-ray) 8.9.0. The first run installs it into a virtualenv under `.mutation/`, which is the only time anything here downloads a package. [`tests/mutation.py`](../tests/mutation.py) hands the mutants to its workers, prints the table below, and writes `.mutation/report.txt` with the change behind every mutant that was not caught. The working tree is never changed: each worker edits its own copy of the hook.
+The tool is [Cosmic Ray](https://github.com/sixty-north/cosmic-ray) 8.9.0. The first run installs it into a virtualenv under `.mutation/`, which is the only time anything here downloads a package. [`tests/mutation.py`](../tests/mutation.py) hands the mutants to its workers, prints the table below, and writes `.mutation/report.txt`, which the sandbox leaves in `.mutation/tree/`, with the change behind every mutant that was not caught. The working tree is never changed: each worker edits its own copy of the hook.
 
 A full run takes about twenty minutes on a desktop machine, with four processes. `make mutation MUTATION_WORKERS=2` uses fewer, and `make mutation MUTATION_FLAGS=--resume` carries on a run that was stopped.
+
+**What keeps a mutant in bounds.** A mutant is code that nobody has read, running with your rights: a step that deletes a folder of its own can become one that deletes `/tmp`. [`scripts/mutation-sandbox.sh`](../scripts/mutation-sandbox.sh) runs Cosmic Ray in a bubblewrap sandbox. The file system is read-only there, except for `.mutation/tree/`, a copy of the clone that stands in the clone's place. `/tmp`, `/var/tmp`, `/run` and every home folder are private and start empty. There is no network, no process but its own, and none of your environment variables but `PATH` and `TERM`. Without such a sandbox, on macOS included, `make mutation` refuses to start. On GitHub it runs directly, because the machine is thrown away afterwards. [`scripts/mutation-sandbox-test.sh`](../scripts/mutation-sandbox-test.sh) plants a step that deletes `/tmp`, the home folder, the folder above the clone and the clone, and checks that all four survive.
 
 **What is changed.** All of `.claude/hooks/command-guard.py`: the parser, the paths, the wrappers, the rules, and the answer it prints. That file makes every decision this project makes.
 
