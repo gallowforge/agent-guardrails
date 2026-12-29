@@ -1,19 +1,10 @@
-# Contributing
+# Working on your own copy
 
 agent-guardrails is a few plain files for Claude Code: a hook that reads every shell command before it runs and holds it when one of eight rules matches, two subagents that review work they did not write, and two optional commands.
 
-## What is welcome, and what is not
+This project is shared as it is. It takes no issues or pull requests, and there is no support. The licence is MIT, so you are free to copy it and change it.
 
-Welcome:
-
-- **A command the guard gets wrong**: a risky one it lets through, or a harmless one it holds. The most useful form is the row for [tests/guard-table.txt](tests/guard-table.txt), with or without the fix. A gap with no fix yet is still worth a `miss` row, because the table is the list of known gaps.
-- **Shell syntax the parser misreads.** It reads POSIX `sh` and `bash`.
-- **A shell the launcher fails under.** `LAUNCHER_SHELLS="sh bash dash busybox" bash tests/test-launcher.sh` runs every case under the shells you name.
-- **An installer case**: a `settings.json` it does not merge cleanly, a file an uninstall leaves behind or should not have removed.
-- **Proof on a platform the README lists as not proven**, macOS first: the output of `make verify` there.
-- **A statement in the README that is not true.**
-
-Not taken:
+## What it leaves out on purpose
 
 - **A dependency.** The hook, the installer and `claude-sessions` are Python 3.9, standard library only, and the launcher is POSIX `sh`. Nothing is downloaded or built on install, and that stays.
 - **A hook that does more than read and print.** It reads its input and prints at most one line. It does not run a command, open a file or a connection, or follow a script to see what it does. [SECURITY.md](SECURITY.md) counts anything else as a security bug.
@@ -110,21 +101,15 @@ changes the hook one small step at a time, in copies under `.mutation/`, and cou
 
 ## What CI runs
 
-[ci.yml](.github/workflows/ci.yml) runs `make verify` on every push and pull request, twice: on `ubuntu-latest` with its own `python3`, and on `ubuntu-24.04` with Python 3.9. [mutation.yml](.github/workflows/mutation.yml) runs `make mutation` once a week and on request, shared among six machines, and fails if the score falls under the floor in the `Makefile`.
+[ci.yml](.github/workflows/ci.yml) runs `make verify` on every push and pull request, twice: on `ubuntu-latest` with its own `python3`, and on `ubuntu-24.04` with Python 3.9. [mutation.yml](.github/workflows/mutation.yml) runs `make mutation` on request, shared among six machines, and fails if the score falls under the floor in the `Makefile`.
 
-## Before a change is merged
+## Before you keep a change
 
 - **A test that fails without it.** For the guard that is a row in the table, or a check in the later parts of `tests/test-guard.sh` for the hook protocol, the command line and the wording. For the launcher, the session lister and the installer it is a case in their suite.
 - **`make verify` passes**, which includes the README's counts and sessions.
 - **The docs say what the code does**: the README where behaviour a user sees changes, and its Limits section when a known gap opens or closes.
 - **A line in [CHANGELOG.md](CHANGELOG.md)** under `## [Unreleased]`, in the Keep a Changelog groups the file uses. Leave the version alone: the hook, the README and the changelog are checked against each other.
 
-## Bugs and security
-
-Open an issue for a bug. Say which version you have (`python3 .claude/hooks/command-guard.py --version`), and for the guard give the exact command and what `check` prints for it.
-
-A command that gets past the guard is a gap in a rule and belongs in an ordinary issue or a pull request. For anything that puts users at risk, follow [SECURITY.md](SECURITY.md) instead of opening a public issue.
-
 ## Licence
 
-[MIT](LICENSE). Contributions are accepted under the same licence.
+[MIT](LICENSE).

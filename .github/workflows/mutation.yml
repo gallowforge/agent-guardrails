@@ -1,13 +1,11 @@
 name: mutation
 
 # Mutation testing of the command guard (docs/mutation-testing.md). It runs
-# once a week and on request, never on a push, so it cannot slow ci down.
+# on request, never on a push, so it cannot slow ci down.
 # The changes are shared among six machines, and the last job puts the
 # outcomes together and holds the score to the floor in the Makefile.
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "17 5 * * 1"
 
 permissions:
   contents: read

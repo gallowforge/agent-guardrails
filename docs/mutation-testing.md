@@ -70,8 +70,8 @@ Each one was read. They fall into seven groups.
 
 The first group is code the hook could do without, and so is the loop behind 40 of the 42 in the second. It is harmless, so it stays until that part of the hook is changed for another reason.
 
-## The weekly run
+## The run on GitHub
 
-[`.github/workflows/mutation.yml`](../.github/workflows/mutation.yml) runs `make mutation` every Monday and when it is started by hand. It shares the mutants among six machines (`--part 1/6` and so on), puts the outcomes together (`--merge`), and keeps the report as an artifact. It is not part of CI on a push. It fails when the score is under 90%, the floor set as `MUTATION_MIN` in the [`Makefile`](../Makefile): a little under today's score, so a change to the hook without rows for it shows up within a week.
+[`.github/workflows/mutation.yml`](../.github/workflows/mutation.yml) runs `make mutation` when it is started by hand. It shares the mutants among six machines (`--part 1/6` and so on), puts the outcomes together (`--merge`), and keeps the report as an artifact. It is not part of CI on a push. It fails when the score is under 90%, the floor set as `MUTATION_MIN` in the [`Makefile`](../Makefile): a little under today's score, so a change to the hook without rows for it shows up in the next run.
 
 A new survivor is either a missing row or one more line for the table above. Write the row, or say why not.
